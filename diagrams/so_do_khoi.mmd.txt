@@ -1,4 +1,3 @@
-
 %%{init: {"flowchart": {"curve": "step", "nodeSpacing": 45, "rankSpacing": 55, "htmlLabels": true}}}%%
 
 flowchart TB
@@ -7,11 +6,13 @@ flowchart TB
     subgraph NETWORK[" "]
         direction TB
         USER["Máy tính /<br/>Smartphone"]
+        TELEGRAM["Cảnh báo<br/>Telegram"]
         DASH["Node-RED<br/>Dashboard"]
         MQTT["MQTT Broker<br/>Online"]
-        WIFI["Wi-Fi / 4G LTE"]
+        WIFI["Wi-Fi"]
 
         USER <--> DASH
+        DASH --> TELEGRAM
         DASH <--> MQTT
         MQTT <--> WIFI
     end
@@ -19,8 +20,6 @@ flowchart TB
     %% KHOI CAM BIEN
     subgraph SENSOR["KHỐI CẢM BIẾN"]
         direction LR
-        AHT["AHT20"]
-        RTC["DS3231 RTC"]
         PZEM["PZEM-004T V3.0"]
     end
 
@@ -28,10 +27,10 @@ flowchart TB
     ESP["ESP32-S3 N16R8"]
 
     %% KHOI CHAP HANH
-    subgraph ACTUATOR["KHỐI CHẤP HÀNH"]
+    subgraph ACTUATOR["KHỐI CHẤP HÀNH & TẠI CHỖ"]
         direction LR
-        RELAY["Relay 4 kênh"]
-        BUZZER["Buzzer 5V +<br/>Driver"]
+        RELAY["Relay 4 kênh 5V"]
+        BTN["Nút nhấn<br/>tại chỗ"]
     end
 
     %% KHOI NGUON VA TAI
@@ -39,12 +38,10 @@ flowchart TB
         direction TB
         SOCKET["4 ổ cắm đầu ra"]
         AC["Nguồn AC 220V"]
-        PROTECT["Bảo vệ + Đo điện<br/>năng"]
+        PROTECT["Cầu chì bảo vệ +<br/>Đo điện năng"]
     end
 
     %% KET NOI CAM BIEN
-    AHT <--> ESP
-    RTC <--> ESP
     PZEM <--> ESP
 
     %% KET NOI MANG
@@ -52,7 +49,7 @@ flowchart TB
 
     %% KET NOI CHAP HANH
     ESP --> RELAY
-    ESP --> BUZZER
+    BTN --> ESP
 
     %% DUONG DIEN LUC
     AC --> PROTECT
@@ -66,10 +63,10 @@ flowchart TB
     classDef actuator fill:#ffffff,stroke:#2dd4bf,stroke-width:1.3px,color:#222
     classDef power fill:#ffffff,stroke:#f97316,stroke-width:1.3px,color:#222
 
-    class USER,DASH,MQTT,WIFI network
-    class AHT,RTC,PZEM sensor
+    class USER,TELEGRAM,DASH,MQTT,WIFI network
+    class PZEM sensor
     class ESP control
-    class RELAY,BUZZER actuator
+    class RELAY,BTN actuator
     class SOCKET,AC,PROTECT power
 
     style SENSOR fill:#fdf4ff,stroke:#e879f9,stroke-width:1px
