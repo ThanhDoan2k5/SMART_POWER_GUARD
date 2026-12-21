@@ -132,6 +132,7 @@ Hệ thống gồm các khối chính:
 | ESP32-S3 N16R8 | Điều khiển trung tâm, xử lý logic và kết nối Wi-Fi/MQTT |
 | PZEM-004T V3.0 | Đo điện áp, dòng điện, công suất, điện năng (kWh) qua UART |
 | Module Relay 4 kênh 5V | Đóng/ngắt độc lập 4 kênh tải (có opto cách ly) |
+| Cảm biến nhiệt độ & độ ẩm (`DHT11` / `AHT20`) | Giám sát nhiệt độ và độ ẩm bên trong hộp thiết bị |
 | Nút nhấn vật lý | Điều khiển bật/tắt trực tiếp tại chỗ (kể cả khi mất mạng) |
 | Mạch hạ áp DC-DC XL4005 + IC ổn áp AMS1117 | Cấp nguồn 5V cho Relay và 3.3V cho ngoại vi/điều khiển (kết hợp nguồn AC-DC cách ly khi đóng hộp 220V) |
 | Linh kiện phụ trợ (điện trở 1kΩ, diode, domino, jack JST) | Hạn dòng, bảo vệ tín hiệu và đấu nối nguồn, nút nhấn, PZEM-004T |
@@ -186,7 +187,12 @@ Do hệ thống sử dụng điện lưới 220VAC, thiết kế cần có cầu
 
 Các chức năng bảo vệ bằng phần mềm không thay thế thiết bị bảo vệ điện độc lập.
 
-## 11. Tài liệu tham khảo
+## 11. Cấu trúc mã nguồn hiện tại
+
+- `firmware/`: Mã nguồn ESP32-S3 (PlatformIO + Arduino Framework) điều khiển 4 kênh Relay (`GPIO 18, 3, 9, 10` trên bo đục lỗ test; `GPIO 4, 5, 6, 7` trên PCB đặt in), đọc cảm biến `DHT11` (`GPIO 5`), hỗ trợ 4 nút nhấn vật lý (`GPIO 1, 2, 42, 41`) và đồng bộ MQTT hai chiều. Cấu hình Wi-Fi đặt trong `firmware/include/secrets.h` (sao chép từ `secrets.example.h`, không đẩy lên GitHub).
+- `node-red/`: File `flows.json` giao diện Node-RED Dashboard (điều khiển 4 ổ cắm, nút Bật/Tắt tất cả, đồng hồ điện năng/nhiệt ẩm, ngưỡng bảo vệ quá tải) và hướng dẫn sử dụng `node-red/README.md`.
+
+## 12. Tài liệu tham khảo
 
 1. ESP32-S3: https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/
 2. PlatformIO: https://docs.platformio.org/
