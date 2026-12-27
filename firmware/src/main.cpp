@@ -29,9 +29,6 @@ const char* TOPIC_BASE  = "spg/thanhdoan2k5";
   Adafruit_AHTX0 aht;
   bool ahtOk = false;
 
-  // Nut nhan vat ly dieu khien Relay 1 (noi GND, dung tro keo len noi bo)
-  constexpr uint8_t BTN_PIN_1 = 14;
-
   // Cam bien do dien nang PZEM-004T V3.0 (UART2: dau cheo TX->RX2, RX->TX2)
   constexpr int PZEM_RX_PIN = 34; // Noi vao chan TX cua PZEM
   constexpr int PZEM_TX_PIN = 16; // Noi vao chan RX cua PZEM
@@ -69,12 +66,7 @@ float lastHumPct = 0.0f;
 unsigned long lastEnvReadMs  = 0;
 unsigned long lastPzemReadMs = 0;
 
-#ifdef BOARD_ESP32_REGULAR
-bool lastBtn1Reading = HIGH;
-bool btn1StableState = HIGH;
-unsigned long lastBtn1DebounceMs = 0;
-const unsigned long DEBOUNCE_MS = 40;
-#else
+#ifndef BOARD_ESP32_REGULAR
 bool lastBtnReading[4] = {HIGH, HIGH, HIGH, HIGH};
 bool btnStableState[4] = {HIGH, HIGH, HIGH, HIGH};
 unsigned long lastDebounceMs[4] = {0, 0, 0, 0};
@@ -234,27 +226,8 @@ void onMqttMessage(char* topic, byte* payload, unsigned int length) {
 }
 
 void handleButtons() {
+#ifndef BOARD_ESP32_REGULAR
   unsigned long now = millis();
-#ifdef BOARD_ESP32_REGULAR
-  bool reading = digitalRead(BTN_PIN_1);
-  if (reading != lastBtn1Reading) {
-    lastBtn1DebounceMs = now;
-    lastBtn1Reading = reading;
-  }
-  if ((now - lastBtn1DebounceMs) > DEBOUNCE_MS) {
-    if (reading != btn1StableState) {
-      btn1StableState = reading;
-      if (btn1StableState == LOW) {
-        bool nextState = !relayState[0];
-        if (nextState && overloadFlag) overloadFlag = false;
-        applyRelay(0, nextState);
-        Serial.printf("[BTN] Nut nhan (GPIO%u) -> Relay 1 -> %s\n",
-                      BTN_PIN_1, relayState[0] ? "ON" : "OFF");
-        publishState();
-      }
-    }
-  }
-#else
   for (uint8_t i = 0; i < 4; i++) {
     bool reading = digitalRead(BTN_PINS[i]);
     if (reading != lastBtnReading[i]) {
@@ -311,7 +284,6 @@ void setup() {
   }
 
 #ifdef BOARD_ESP32_REGULAR
-  pinMode(BTN_PIN_1, INPUT_PULLUP);
   Serial.println("\n[BOOT] SMART POWER GUARD - ESP32");
   Wire.begin(I2C_SDA_PIN, I2C_SCL_PIN);
   ahtOk = aht.begin();

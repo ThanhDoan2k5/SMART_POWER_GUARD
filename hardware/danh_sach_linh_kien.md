@@ -13,12 +13,11 @@
 | 1 | PZEM-004T V3.0 (kèm biến dòng CT) | 1 | UART (`RX2/TX2`) | Đo điện áp (V), dòng điện (A), công suất (W) và điện năng tiêu thụ (kWh) |
 | 2 | AHT20 | 1 | I2C (`SDA/SCL`) | Giám sát nhiệt độ (°C) và độ ẩm (%) bên trong hộp thiết bị |
 
-## 3. Khối chấp hành & điều khiển tại chỗ
+## 3. Khối chấp hành
 
 | STT | Linh kiện | Số lượng | Giao tiếp | Chức năng |
 |---|---|---:|---|---|
 | 1 | Module Relay 1 kênh 5V (Songle `SRD-05VDC-SL-C`, có opto cách ly) | 1 | GPIO | Đóng/ngắt tải đầu ra 220VAC (`10A/250VAC`) |
-| 2 | Nút nhấn vật lý (4 chân) | 1 | GPIO (`INPUT_PULLUP`) | Bật/tắt ổ cắm trực tiếp tại chỗ (hoạt động cả khi mất Wi-Fi) |
 
 ## 4. Khối nguồn, bảo vệ và linh kiện phụ trợ
 
@@ -37,4 +36,3 @@
 | **AHT20** | `VCC` / `GND` / `SDA` / `SCL` | `3V3` / `GND` / `GPIO22` / `GPIO21` | Giao tiếp I2C |
 | **PZEM-004T V3.0** | `5V` / `GND` / `TX` / `RX` | `VIN (5V)` / `GND` / `GPIO34` / `GPIO16` | UART2 (đấu chéo `TX↔RX`) |
 | **Relay 1 kênh 5V** | `VCC` / `GND` / `IN` | `VIN (5V)` / `GND` / `GPIO25` | Kích mức CAO (`H`) |
-| **Nút nhấn vật lý** | 2 chân chéo nhau | `GPIO14` / `GND` | Dùng `INPUT_PULLUP` nội bộ |

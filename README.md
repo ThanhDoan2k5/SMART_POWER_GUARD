@@ -8,7 +8,7 @@
 
 **SMART POWER GUARD** là hệ thống ổ cắm điện thông minh ứng dụng công nghệ IoT, sử dụng vi điều khiển **ESP32** làm bộ điều khiển trung tâm.
 
-Hệ thống giám sát điện áp, dòng điện, công suất, điện năng tiêu thụ (qua **PZEM-004T V3.0**), nhiệt độ/độ ẩm bên trong hộp thiết bị (qua **AHT20**), điều khiển đóng/ngắt ổ cắm từ xa lẫn tại chỗ qua **Relay 1 kênh 5V** và nút nhấn vật lý, đồng thời tự động ngắt tải khi vượt ngưỡng công suất cài đặt trên **Node-RED Dashboard**.
+Hệ thống giám sát điện áp, dòng điện, công suất, điện năng tiêu thụ (qua **PZEM-004T V3.0**), nhiệt độ/độ ẩm bên trong hộp thiết bị (qua **AHT20**), điều khiển đóng/ngắt ổ cắm từ xa qua **Relay 1 kênh 5V**, đồng thời tự động ngắt tải khi vượt ngưỡng công suất cài đặt trên **Node-RED Dashboard**.
 
 Dữ liệu được trao đổi hai chiều qua giao thức **MQTT** (`broker.hivemq.com:1883`) và hiển thị trực quan trên máy tính hoặc tablet/điện thoại cùng mạng.
 
@@ -47,10 +47,9 @@ flowchart TB
 
     ESP["ESP32 DevKit<br/>(30 chân)"]
 
-    subgraph ACTUATOR["KHỐI CHẤP HÀNH & TẠI CHỖ"]
+    subgraph ACTUATOR["KHỐI CHẤP HÀNH"]
         direction LR
         RELAY["Relay 1 kênh 5V<br/>(opto cách ly)"]
-        BTN["Nút nhấn<br/>vật lý"]
     end
 
     subgraph POWER["KHỐI NGUỒN & TẢI 220V"]
@@ -64,7 +63,6 @@ flowchart TB
     AHT <--> ESP
     WIFI <--> ESP
     ESP --> RELAY
-    BTN --> ESP
 
     AC --> FUSE
     FUSE --> PZEM
@@ -80,7 +78,7 @@ flowchart TB
     class USER,DASH,MQTT,WIFI network
     class PZEM,AHT sensor
     class ESP control
-    class RELAY,BTN actuator
+    class RELAY actuator
     class SOCKET,AC,FUSE power
 
     style SENSOR fill:#fdf4ff,stroke:#e879f9,stroke-width:1px
@@ -97,7 +95,6 @@ flowchart TB
 | **PZEM-004T V3.0 (kèm CT)** | `TX→GPIO34`, `RX→GPIO16`, `5V`, `GND` | Đo điện áp (V), dòng điện (A), công suất (W), điện năng (kWh) |
 | **AHT20** | `SDA→GPIO22`, `SCL→GPIO21`, `3V3`, `GND` | Giám sát nhiệt độ (°C) và độ ẩm (%) bên trong hộp |
 | **Module Relay 1 kênh 5V** | `IN→GPIO25`, `VCC→VIN (5V)`, `GND` | Đóng/ngắt ổ cắm đầu ra (kích mức CAO `H`, opto cách ly) |
-| **Nút nhấn vật lý** | `GPIO14`, `GND` (`INPUT_PULLUP`) | Điều khiển bật/tắt trực tiếp tại chỗ |
 | **Cầu chì ống 5A + Ổ Vinakip** | Mắc nối tiếp dây AC 220V | Bảo vệ quá dòng/ngắn mạch phần cứng |
 | **Nguồn USB 5V** | Cổng USB-C ESP32 | Cấp nguồn tách biệt an toàn với đường 220VAC |
 
@@ -106,7 +103,7 @@ Chi tiết xem tại [hardware/danh_sach_linh_kien.md](hardware/danh_sach_linh_k
 ## 5. Chức năng chính
 
 - **Giám sát điện năng & môi trường thời gian thực:** Hiển thị `Điện áp (V)`, `Dòng điện (A)`, `Công suất (W)`, `Điện năng (kWh)`, `Ước tính tiền điện (VNĐ)`, `Nhiệt độ (°C)` và `Độ ẩm (%)`.
-- **Điều khiển từ xa & tại chỗ:** Bật/tắt `Ổ cắm 1` trên Node-RED Dashboard (máy tính/tablet) hoặc qua nút nhấn vật lý trên hộp, đồng bộ trạng thái hai chiều.
+- **Điều khiển từ xa qua MQTT / Node-RED:** Bật/tắt `Ổ cắm 1` trên Node-RED Dashboard (máy tính/tablet), đồng bộ trạng thái hai chiều.
 - **Bảo vệ quá tải tự động:** Cài đặt `Ngưỡng ngắt (W)` (`10 – 2000 W`) ngay trên Dashboard; khi công suất vượt ngưỡng, ESP32 tự động ngắt Relay và hiển thị `⚠️ QUÁ TẢI - ĐÃ NGẮT RELAY`.
 - **Tự động reset khi Offline:** Khi thiết bị mất điện/mất mạng (LWT `"offline"`), toàn bộ đồng hồ trên Dashboard tự động đưa về `0` và công tắc về `OFF`.
 
