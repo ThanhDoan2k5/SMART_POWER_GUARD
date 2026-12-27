@@ -124,3 +124,8 @@ Chi tiết xem tại [hardware/danh_sach_linh_kien.md](hardware/danh_sach_linh_k
 2. PlatformIO: https://docs.platformio.org/
 3. Node-RED: https://nodered.org/docs/
 4. MQTT: https://mqtt.org/
+
+## 8. Video Demo thực tế
+
+- [Xem video demo SMART POWER GUARD trên Google Drive](https://drive.google.com/file/d/1Z-SC6SEJIL8zY4Y7c2RJ0ayLrjmQs5xj/view?usp=drivesdk)
+
