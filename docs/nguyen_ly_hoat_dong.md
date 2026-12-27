@@ -2,101 +2,38 @@
 
 ## 1. Tổng quan nguyên lý
 
-SMART POWER GUARD hoạt động dựa trên vi điều khiển **ESP32-S3** làm bộ điều khiển trung tâm. Hệ thống thu thập thông số điện năng từ cảm biến PZEM-004T V3.0, kiểm tra ngưỡng bảo vệ quá tải, điều khiển đóng/ngắt Relay 4 kênh và trao đổi dữ liệu hai chiều với **Node-RED Dashboard** thông qua giao thức **MQTT**.
+SMART POWER GUARD hoạt động dựa trên vi điều khiển **ESP32** làm bộ điều khiển trung tâm. Hệ thống thu thập thông số điện năng từ cảm biến **PZEM-004T V3.0**, giám sát nhiệt độ và độ ẩm trong hộp thiết bị bằng **AHT20**, điều khiển đóng/ngắt **Relay 1 kênh 5V** và trao đổi dữ liệu hai chiều với **Node-RED Dashboard** thông qua giao thức **MQTT**.
 
-Người dùng có thể theo dõi điện áp, dòng điện, công suất, sản lượng điện, ước tính tiền điện, đồng thời điều khiển bật/tắt thiết bị từ xa qua giao diện web/điện thoại hoặc trực tiếp bằng nút nhấn vật lý trên ổ cắm.
-
-Hệ thống được thiết kế để các chức năng điều khiển tại chỗ và bảo vệ ngắt quá tải vẫn hoạt động cục bộ ngay cả khi mất kết nối Internet.
+Người dùng có thể theo dõi điện áp (V), dòng điện (A), công suất (W), sản lượng điện (kWh), ước tính tiền điện, nhiệt độ/độ ẩm, đồng thời điều khiển bật/tắt thiết bị từ xa qua giao diện web trên máy tính/tablet hoặc trực tiếp bằng nút nhấn vật lý tại chỗ.
 
 ## 2. Quy trình khởi động hệ thống
 
-Khi hệ thống được cấp nguồn:
+1. Nguồn USB 5V cấp nguồn cho ESP32, module Relay và giao tiếp UART của PZEM-004T; chân `3V3` nuôi cảm biến AHT20.
+2. ESP32 khởi tạo chân GPIO cho Relay (`GPIO25`), nút nhấn vật lý (`GPIO14`, `INPUT_PULLUP`), giao tiếp I2C cho **AHT20** (`SDA=22, SCL=21`) và UART2 cho **PZEM-004T V3.0** (`RX=34, TX=16`).
+3. Đặt trạng thái an toàn ban đầu cho Relay (`OFF`).
+4. Kết nối Wi-Fi và **MQTT Broker (`broker.hivemq.com:1883`)**, đăng ký bản tin Last Will & Testament (`"offline"`) trên topic `spg/thanhdoan2k5/status`.
+5. Khi kết nối MQTT thành công, ESP32 gửi `"online"`, đăng ký nhận lệnh điều khiển/ngưỡng quá tải và bắt đầu chu kỳ đo lường.
 
-1. Khối nguồn (AC-DC cách ly / DC-DC 5V) cung cấp điện áp 5V ổn định cho ESP32-S3 và module Relay.
-2. ESP32-S3 khởi động, khởi tạo các chân GPIO cho Relay và nút nhấn vật lý, đồng thời đọc cấu hình ngưỡng bảo vệ và lịch hẹn giờ đã lưu trong bộ nhớ NVS.
-3. Thiết lập trạng thái an toàn ban đầu cho các kênh Relay.
-4. Khởi tạo giao tiếp UART và kiểm tra kết nối với module đo điện năng **PZEM-004T V3.0**.
-5. Kết nối mạng Wi-Fi, đồng bộ thời gian thực qua giao thức **NTP** và kết nối tới **MQTT Broker**.
-6. Bắt đầu chu kỳ đọc dữ liệu điện năng, kiểm tra bảo vệ và giám sát hệ thống.
+## 3. Thu thập dữ liệu cảm biến
 
-Nếu không thể kết nối Wi-Fi/MQTT, ESP32-S3 vẫn tiếp tục thực hiện chức năng đo điện năng, bảo vệ quá tải và nhận lệnh từ nút nhấn vật lý tại chỗ.
+- **PZEM-004T V3.0 (UART2):** đo điện áp (V), dòng điện (A), công suất tức thời (W) và điện năng tích lũy (kWh) mỗi `2 giây`.
+- **AHT20 (I2C):** đo nhiệt độ (°C) và độ ẩm (%) bên trong hộp ổ cắm mỗi `2.5 giây`.
 
-## 3. Quy trình thu thập dữ liệu và đồng bộ thời gian
+Dữ liệu được đóng gói JSON và gửi lên topic `spg/thanhdoan2k5/state`.
 
-### 3.1. Đo điện năng
+## 4. Điều khiển Relay (từ xa & tại chỗ)
 
-**PZEM-004T V3.0** được lắp trên đường dây nguồn tổng đầu vào để đo các thông số điện:
+- **Từ xa qua Node-RED Dashboard / MQTT:** người dùng gạt công tắc `Ổ cắm 1` → Node-RED gửi `"ON"` / `"OFF"` lên `spg/thanhdoan2k5/relay/1/set` → ESP32 đóng/ngắt Relay và gửi lại bản tin trạng thái mới để đồng bộ giao diện (cấu hình `decouple` hai chiều).
+- **Tại chỗ qua nút nhấn vật lý (`GPIO14`):** ESP32 đọc nút nhấn có chống dội phím `40ms`, đảo trạng thái Relay ngay lập tức (kể cả khi mất mạng) và đồng bộ trạng thái lên Dashboard nếu có kết nối.
 
-- Điện áp (V).
-- Dòng điện (A).
-- Công suất tức thời (W).
-- Điện năng tiêu thụ tích lũy (kWh).
-- Tần số lưới điện (Hz).
-- Hệ số công suất (PF).
+## 5. Bảo vệ quá tải & tự reset khi mất kết nối
 
-Dữ liệu được truyền về ESP32-S3 thông qua giao tiếp **UART**. ESP32-S3 kiểm tra tính hợp lệ, chuẩn hóa dữ liệu và gửi lên MQTT Broker theo chu kỳ.
+- **Bảo vệ quá tải:** Người dùng kéo thanh `Ngưỡng ngắt (W)` (`10 – 2000 W`) trên Dashboard. Khi `P > maxPowerW`, ESP32 lập tức ngắt Relay (`OFF`), bật cờ `overload = true` và gửi cảnh báo `⚠️ QUÁ TẢI - ĐÃ NGẮT RELAY` lên Dashboard.
+- **Bảo vệ phần cứng:** Cầu chì ống **5A** mắc nối tiếp trên đường dây AC 220V đầu vào bảo vệ ngắn mạch và quá dòng khi mất nguồn điều khiển.
+- **Hiển thị an toàn khi Offline:** Khi ESP32 mất nguồn hoặc mất mạng, MQTT Broker tự động phát bản tin LWT `"offline"`. Node-RED nhận `"offline"` sẽ chuyển trạng thái về `🔴 OFFLINE (Mất kết nối)`, gạt `Ổ cắm 1` về `OFF` và reset toàn bộ thông số (`V`, `A`, `W`, `kWh`, `°C`, `%`) về `0`.
 
-### 3.2. Đồng bộ thời gian NTP & Lập lịch
+## 6. Hướng phát triển
 
-Sau khi kết nối Wi-Fi, ESP32-S3 đồng bộ giờ chuẩn thông qua máy chủ **NTP**.
-
-Dựa trên thời gian thực từ NTP và bảng lịch bật/tắt lưu trong bộ nhớ Flash (NVS), ESP32-S3 tự động kích hoạt đóng/ngắt các kênh Relay đúng khung giờ đã cài đặt mà không cần gắn thêm mạch RTC rời.
-
-## 4. Quy trình truyền dữ liệu MQTT
-
-Sau khi thu thập và xử lý dữ liệu, ESP32-S3 đóng gói thông tin thành bản tin MQTT (định dạng JSON) và gửi đến MQTT Broker.
-
-Node-RED đăng ký nhận (subscribe) các topic tương ứng để hiển thị trên Dashboard và tính toán ước tính tiền điện.
-
-Các dữ liệu truyền tải chính:
-
-- Trạng thái bật/tắt của từng kênh Relay (1–4).
-- Điện áp (V), dòng điện (A), công suất (W), điện năng (kWh), tần số (Hz), hệ số công suất.
-- Ngưỡng bảo vệ hiện tại và trạng thái cảnh báo quá tải.
-- Trạng thái kết nối thiết bị (LWT / Online-Offline).
-
-Người dùng có thể gửi lệnh điều khiển, cài đặt ngưỡng quá tải hoặc cài đặt lịch hẹn giờ từ Dashboard; Node-RED phát bản tin qua MQTT Broker để ESP32-S3 tiếp nhận và lưu vào NVS.
-
-## 5. Quy trình điều khiển Relay
-
-Hệ thống hỗ trợ điều khiển linh hoạt từ hai nguồn:
-
-### 5.1. Điều khiển từ xa qua Node-RED Dashboard / MQTT
-1. Người dùng nhấn nút bật/tắt kênh ổ cắm trên Node-RED Dashboard.
-2. Node-RED gửi bản tin lệnh đến MQTT Broker.
-3. ESP32-S3 nhận lệnh qua MQTT, kiểm tra điều kiện an toàn (không bị khóa do quá tải).
-4. Nếu hợp lệ, ESP32-S3 xuất tín hiệu GPIO đóng/ngắt kênh Relay tương ứng và gửi bản tin xác nhận trạng thái mới về lại Dashboard.
-
-### 5.2. Điều khiển tại chỗ qua nút nhấn vật lý
-1. Người dùng nhấn nút vật lý gắn trên hộp ổ cắm (đã xử lý chống dội phím).
-2. ESP32-S3 đảo trạng thái kênh Relay tương ứng ngay lập tức.
-3. Nếu đang có kết nối MQTT, ESP32-S3 gửi trạng thái mới lên để đồng bộ giao diện Node-RED Dashboard.
-
-## 6. Quy trình bảo vệ quá tải và cảnh báo
-
-ESP32-S3 liên tục so sánh giá trị dòng điện và công suất đo được từ PZEM-004T V3.0 với ngưỡng an toàn đã cấu hình:
-
-1. Khi dòng điện hoặc công suất vượt ngưỡng cho phép, ESP32-S3 phát hiện trạng thái quá tải.
-2. Hệ thống **tự động ngắt Relay** ngay lập tức tại chỗ để bảo vệ thiết bị và đường dây.
-3. ESP32-S3 gửi bản tin trạng thái cảnh báo quá tải kèm thông số tại thời điểm ngắt lên MQTT Broker.
-4. **Node-RED Dashboard** hiển thị thông báo cảnh báo và đồng thời gọi **Telegram Bot** gửi tin nhắn cảnh báo tức thời đến điện thoại người dùng.
-
-> **Lưu ý:** Chức năng bảo vệ bằng phần mềm chỉ mang tính hỗ trợ giám sát và ngắt tải thông minh, không thay thế cầu chì hoặc aptomat bảo vệ quá dòng/ngắn mạch độc lập.
-
-## 7. Quy trình hoạt động khi mất Internet
-
-Khi hệ thống bị mất kết nối Wi-Fi hoặc gián đoạn kết nối tới MQTT Broker:
-
-1. ESP32-S3 phát hiện mất kết nối và chuyển sang chế độ tự động kết nối lại ở nền (non-blocking).
-2. Việc đọc cảm biến PZEM-004T V3.0 và **tự động ngắt Relay khi quá tải** vẫn hoạt động liên tục.
-3. **Nút nhấn vật lý tại chỗ** vẫn điều khiển bật/tắt ổ cắm bình thường.
-4. Khi kết nối Wi-Fi/MQTT được khôi phục, ESP32-S3 tự động đồng bộ lại thời gian NTP và cập nhật trạng thái hiện tại lên Node-RED Dashboard.
-
-## 8. Hướng phát triển
-
-Sau khi hoàn thiện phiên bản đồ án môn học, hệ thống có thể mở rộng thêm:
-
-- Đo công suất độc lập cho từng ổ cắm thay vì đo tổng đầu vào.
-- Tích hợp thêm cảm biến nhiệt độ/độ ẩm (như AHT20) bên trong hộp ổ cắm để giám sát quá nhiệt.
-- Bổ sung mạch đồng hồ thời gian thực (DS3231 RTC) để duy trì lịch hẹn giờ khi mất mạng dài ngày.
-- Nghiên cứu kết nối dự phòng bằng module SIM 4G LTE khi mất Wi-Fi.
+- Mở rộng lên 4 kênh ổ cắm độc lập trên phiên bản PCB KiCad (ESP32-S3).
+- Gắn cảnh báo Telegram Bot tự động khi quá tải / quá nhiệt.
+- Bổ sung lập lịch hẹn giờ bật/tắt qua NTP và lưu cấu hình bền vững trong NVS.
